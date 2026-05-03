@@ -16,8 +16,6 @@ const Board = (props) => {
   const { playerID, ctx, G, moves, playerNames } = props
   const [waitToForce, setWaitToForce] = useState(false)
   const [displayGuide, setDisplayGuide] = useState(false)
-  console.log('G', G)
-  console.log('ctx', ctx)
 
   if (displayGuide) {
     return <Guide handleClose={() => setDisplayGuide(false)} />

@@ -1,8 +1,8 @@
 test('having no challengers makes it your turn to play', () => {
   const MasqueradeScenario = {
     ...Masquerade,
-    setup: (ctx) => {
-      ctx.events.setPhase('resolveRole')
+    setup: ({ ctx, events }) => {
+      events.setPhase('resolveRole')
       return {
         ...neutralGameState,
         declarer: '2',
@@ -24,8 +24,8 @@ test('a successful challenge makes it your turn', () => {
   // TODO: FIX this
   const MasqueradeScenario = {
     ...Masquerade,
-    setup: (ctx) => {
-      // ctx.events.setPhase('resolveRole')
+    setup: ({ ctx }) => {
+      // events.setPhase('resolveRole')
       return {
         ...neutralGameState,
         chosenRole: 'king',
@@ -53,7 +53,7 @@ test('a successful challenge makes it your turn', () => {
 test('swap works', () => {
   const MasqueradeScenario = {
     ...Masquerade,
-    setup: (ctx) => {
+    setup: ({ ctx }) => {
       return {
         ...neutralGameState,
         chosenRole: 'swap',
@@ -80,7 +80,7 @@ test('swap works', () => {
 test('not swapping works', () => {
   const MasqueradeScenario = {
     ...Masquerade,
-    setup: (ctx) => {
+    setup: ({ ctx }) => {
       return {
         ...neutralGameState,
         chosenRole: 'swap',
@@ -111,7 +111,7 @@ test('4-player game', () => {
 
   const MasqueradeScenario = {
     ...Masquerade,
-    setup: (ctx) => {
+    setup: ({ ctx }) => {
       return {
         ...neutralGameState,
         roles: {

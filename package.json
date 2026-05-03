@@ -10,7 +10,9 @@
     "dev:frontend": "cd frontend && bun run dev",
     "start": "bun run --parallel serve db dev:frontend",
     "predeploy": "cd frontend && bun run build",
-    "deploy": "gh-pages -d frontend/dist"
+    "deploy": "gh-pages -d frontend/dist",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "repository": {
     "type": "git",
@@ -24,14 +26,14 @@
   },
   "homepage": "https://github.com/wbruntra/masquerade#readme",
   "devDependencies": {
+    "drizzle-kit": "^0.31.10",
     "gh-pages": "^6.3.0"
   },
   "dependencies": {
     "boardgame.io": "^0.50.2",
     "date-and-time": "^4.4.0",
+    "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
-    "knex": "^3.2.10",
-    "morgan": "^1.10.1",
-    "sqlite3": "^6.0.1"
+    "morgan": "^1.10.1"
   }
 }

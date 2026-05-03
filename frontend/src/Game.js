@@ -94,18 +94,18 @@ export const effectRoleAction = (G, ctx) => {
 
 // RESOLVE ROLE PHASE
 
-const chooseTarget = (G, ctx, target) => {
+const chooseTarget = ({ G, ctx }, target) => {
   G.roleTarget = target
 }
 
-const finishRolePhase = (G, ctx) => {
+const finishRolePhase = ({ G, ctx, events }) => {
   effectRoleAction(G, ctx)
-  ctx.events.endPhase()
+  events.endPhase()
 }
 
 // CHALLENGE STAGE MOVES
 
-const forceResolve = (G, ctx) => {
+const forceResolve = ({ G, ctx, events }) => {
   const { falseClaimants } = getRolePlayers(G)
   let recentAction
   G.playersToPenalize = falseClaimants
@@ -133,10 +133,10 @@ const forceResolve = (G, ctx) => {
     }
   }
   G.logs = addActionLog(G, recentAction)
-  ctx.events.setPhase('resolveRole')
+  events.setPhase('resolveRole')
 }
 
-const challengeRespond = (G, ctx, response) => {
+const challengeRespond = ({ G, ctx, events }, response) => {
   if (response === 'challenge') {
     if (!G.challengingPlayers.includes(ctx.playerID)) {
       G.atLeastOneChallenger = true 
@@ -144,17 +144,17 @@ const challengeRespond = (G, ctx, response) => {
     }
   }
   if (Object.keys(ctx.activePlayers).length === 2) {
-    forceResolve(G, ctx)
+    forceResolve({ G, ctx, events })
   }
 }
 
 // BASIC TURN MOVES
 
-const lookAtCard = (G, ctx) => {
+const lookAtCard = ({ G, ctx }) => {
   G.playersToShow[ctx.currentPlayer] = true
 }
 
-const chooseAction = (G, ctx, action, actionLog) => {
+const chooseAction = ({ G, ctx }, action, actionLog) => {
   G.chosenAction = action
   let recentAction
   if (action === 'look') {
@@ -167,11 +167,11 @@ const chooseAction = (G, ctx, action, actionLog) => {
   }
 }
 
-const chooseSwapTarget = (G, ctx, target) => {
+const chooseSwapTarget = ({ G, ctx }, target) => {
   G.swapTarget = target
 }
 
-const performSwap = (G, ctx, shouldSwap) => {
+const performSwap = ({ G, ctx, events }, shouldSwap) => {
   if (shouldSwap) {
     const role_1 = G.roles[ctx.currentPlayer]
     const role_2 = G.roles[G.swapTarget]
@@ -184,14 +184,14 @@ const performSwap = (G, ctx, shouldSwap) => {
     action: 'swapped roles (or not) with',
   }
   G.logs = addActionLog(G, recentAction)
-  ctx.events.endTurn()
+  events.endTurn()
 }
 
-const declareRole = (G, ctx, role) => {
+const declareRole = ({ G, ctx, events }, role) => {
   G.chosenRole = role
   G.declarer = ctx.currentPlayer
   G.declaredAt = new Date().getTime()
-  ctx.events.setActivePlayers({
+  events.setActivePlayers({
     all: 'challenge',
     maxMoves: 1,
   })
@@ -202,13 +202,13 @@ const declareRole = (G, ctx, role) => {
   G.logs = addActionLog(G, recentAction)
 }
 
-const endTurn = (G, ctx) => {
-  ctx.events.endTurn()
+const endTurn = ({ G, ctx, events }) => {
+  events.endTurn()
 }
 
 export const Masquerade = {
   name: 'masquerade',
-  setup: (ctx) => {
+  setup: ({ ctx }) => {
     const roles = setupRoles(ctx.numPlayers)
     const gameState = {
       roles,
@@ -241,7 +241,7 @@ export const Masquerade = {
     resolveRole: {
       turn: {
         order: {
-          first: (G) => {
+          first: ({ G }) => {
             if (G.noValidRolePlayer) {
               return Number(G.declarer)
             }
@@ -250,14 +250,14 @@ export const Masquerade = {
             player = rolePlayers[0]
             return Number(player)
           },
-          next: (G, ctx) => (ctx.playOrderPos + 1) % ctx.numPlayers,
+          next: ({ ctx }) => (ctx.playOrderPos + 1) % ctx.numPlayers,
         },
       },
       moves: {
         chooseTarget,
         finishRolePhase,
       },
-      onEnd: (G, ctx) => {
+onEnd: ({ G, ctx }) => {
         G.playersToPenalize.forEach((p) => {
           G.scores[p]--
           G.coinsOnCourt++
@@ -275,7 +275,7 @@ export const Masquerade = {
   },
 
   turn: {
-    onBegin: (G, ctx) => {
+    onBegin: ({ G, ctx }) => {
       G.nextPlayer = getNextPlayer(G, ctx)
       G.challengingPlayers = []
       if (G.revealedPlayers.includes(ctx.currentPlayer)) {
@@ -286,7 +286,7 @@ export const Masquerade = {
       }
     },
 
-    onEnd: (G, ctx) => {
+    onEnd: ({ G, ctx }) => {
       G.swapTarget = null
       G.chosenAction = null
       if (G.challengingPlayers.length > 0) {
@@ -297,10 +297,10 @@ export const Masquerade = {
     },
 
     order: {
-      first: (G) => {
+      first: ({ G }) => {
         return G.nextPlayer
       },
-      next: (G, ctx) => (ctx.playOrderPos + 1) % ctx.numPlayers,
+      next: ({ ctx }) => (ctx.playOrderPos + 1) % ctx.numPlayers,
     },
     stages: {
       challenge: {
@@ -320,7 +320,7 @@ export const Masquerade = {
     declareRole,
     endTurn,
   },
-  endIf: (G) => {
+  endIf: ({ G }) => {
     if (G.winner) {
       return {
         winner: G.winner,

@@ -1,13 +1,18 @@
-const config = require('./knexfile')[process.env.NODE_ENV || 'development']
-const knex = require('knex')(config)
+const { Database } = require('bun:sqlite')
+const { drizzle } = require('drizzle-orm/bun-sqlite')
+const { eq, lt } = require('drizzle-orm')
+const { games } = require('./db/schema')
 const express = require('express')
 var logger = require('morgan')
 const date = require('date-and-time')
 
+const dbFile = process.env.NODE_ENV === 'production' ? './db.games' : './dev.sqlite3'
+const sqlite = new Database(dbFile)
+const db = drizzle(sqlite, { schema: { games } })
+
 const getGameData = async (matchId) => {
-  const result = await knex('games').select().where({ matchId })
-  console.log('db result', result)
-  if (result.length == 0) {
+  const result = await db.select().from(games).where(eq(games.matchId, matchId))
+  if (result.length === 0) {
     return null
   }
   const game = result[0]
@@ -18,28 +23,23 @@ const getGameData = async (matchId) => {
 }
 
 const addOrUpdateGame = async (matchId, data) => {
-  const result = await knex('games').select().where({ matchId })
-  console.log(result)
-  if (result.length == 0) {
+  const result = await db.select().from(games).where(eq(games.matchId, matchId))
+  if (result.length === 0) {
     console.log('creating game', matchId)
-    return knex('games').insert({
+    return db.insert(games).values({
       matchId,
       gameData: JSON.stringify(data),
     })
   } else {
     console.log('updating game', matchId)
-    return knex('games')
-      .where({ matchId })
-      .update({
-        gameData: JSON.stringify(data),
-      })
+    return db
+      .update(games)
+      .set({ gameData: JSON.stringify(data) })
+      .where(eq(games.matchId, matchId))
   }
 }
 
-// addOrUpdateGame(matchId, data).then(() => process.exit(0))
-
 const app = express()
-
 
 app.use(logger('dev'))
 app.use(express.json())
@@ -53,18 +53,21 @@ app.get('/db/game/:matchId', async (req, res) => {
 })
 
 app.get('/db/game/list', async (req, res) => {
-  const games = knex('games').select('id', 'matchId')
+  const result = await db.select({ id: games.id, matchId: games.matchId }).from(games)
+  return res.json(result)
 })
 
 app.post('/db/game', async (req, res) => {
   const { matchId, gameData } = req.body
-  const result = await addOrUpdateGame(matchId, gameData)
+  await addOrUpdateGame(matchId, gameData)
   return res.send('OK')
 })
 
 app.post('/db/cleanup', async (req, res) => {
   const now = new Date()
-  knex('games').where('created_at', '<', date.addMinutes(now, -60)).del()
+  const cutoff = date.format(date.addMinutes(now, -60), 'YYYY-MM-DD HH:mm:ss')
+  await db.delete(games).where(lt(games.createdAt, cutoff))
+  return res.send('OK')
 })
 
 module.exports = app
