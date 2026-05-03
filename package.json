@@ -5,8 +5,10 @@
   "main": "app.js",
   "scripts": {
     "serve": "bun --watch server.js",
-    "dev": "bun run --parallel serve db",
     "db": "bun --watch app.js",
+    "dev": "bun run --parallel serve db",
+    "dev:frontend": "cd frontend && bun run dev",
+    "start": "bun run --parallel serve db dev:frontend",
     "predeploy": "cd frontend && bun run build",
     "deploy": "gh-pages -d frontend/dist"
   },

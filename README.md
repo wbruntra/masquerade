@@ -93,41 +93,50 @@ module.exports = {
 
 ## Running the Application
 
-You need to start three services in separate terminals (or use the combined dev command for the backend):
+### Quick Start – All Servers at Once
+```bash
+bun run start
+```
+Runs the boardgame.io server, the DB API server, and the Vite frontend dev server all in parallel.
 
-### 1. boardgame.io Game Server
+### Run Services Individually
+If you prefer to start them in separate terminals:
+
+#### 1. boardgame.io Game Server
 ```bash
 bun run serve
 ```
 Runs the multiplayer game server on the port defined by `REACT_APP_SERVER_PORT`.
 
-### 2. Database / REST API Server
+#### 2. Database / REST API Server
 ```bash
 bun run db
 ```
 Runs the Express API server on the port defined by `DB_PORT`.
 
-### 3. React Frontend
+#### 3. React Frontend
 ```bash
 cd frontend
 bun run dev
 ```
 Runs the Vite development server (usually on port 5173).
 
-### Running Backend Services Together
+#### Running Backend Services Together
 ```bash
 bun run dev
 ```
-Runs both the game server and the DB API server concurrently.
+Runs both backend servers (`serve` + `db`) concurrently.
 
 ## Available Scripts
 
 ### Root
 | Script | Description |
 |--------|-------------|
+| `bun run start` | Run all three servers (game, DB, and frontend) in parallel |
 | `bun run serve` | Start the boardgame.io server with Bun watch mode |
 | `bun run db` | Start the Express DB API server with Bun watch mode |
 | `bun run dev` | Run `serve` and `db` concurrently |
+| `bun run dev:frontend` | Start the Vite frontend dev server |
 | `bun run deploy` | Build the frontend and deploy to GitHub Pages |
 
 ### Frontend
