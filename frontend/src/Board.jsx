@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import _ from 'lodash'
 
 import { settings } from './config'
@@ -16,6 +16,157 @@ const Board = (props) => {
   const { playerID, ctx, G, moves, playerNames } = props
   const [waitToForce, setWaitToForce] = useState(false)
   const [displayGuide, setDisplayGuide] = useState(false)
+  const [showShortcuts, setShowShortcuts] = useState(false)
+
+  const resolveRole = useCallback(() => {
+    if (['king', 'queen', 'cheat', 'judge', 'widow', 'thief'].includes(G.chosenRole)) {
+      return moves.finishRolePhase()
+    }
+    if (['bishop', 'witch'].includes(G.chosenRole)) {
+      if (G.roleTarget !== null) {
+        return moves.finishRolePhase()
+      }
+      console.log('No target chosen')
+    }
+  }, [G.chosenRole, G.roleTarget, moves])
+
+  const onChooseAction = useCallback((action) => {
+    let actionLog = ''
+    if (action === 'look') {
+      actionLog = `${playerNames[ctx.currentPlayer]} looked at their card`
+    }
+    moves.chooseAction(action, actionLog)
+  }, [moves, playerNames, ctx.currentPlayer])
+
+  const onChooseSwap = useCallback((target) => {
+    moves.chooseSwapTarget(target)
+  }, [moves])
+
+  const onChooseRoleTarget = useCallback((target) => {
+    moves.chooseTarget(target)
+  }, [moves])
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (ctx.gameover) return
+      const key = e.key.toLowerCase()
+
+      // Toggle shortcut help
+      if (key === '?' || key === 'h') {
+        setShowShortcuts((s) => !s)
+        e.preventDefault()
+        return
+      }
+
+      // Challenge phase
+      if (
+        ctx.currentPlayer !== playerID &&
+        G.chosenRole !== null &&
+        ctx.activePlayers &&
+        Object.keys(ctx.activePlayers).includes(playerID)
+      ) {
+        if (key === 'c') {
+          moves.respond('challenge')
+          e.preventDefault()
+          return
+        }
+        if (key === 'a') {
+          moves.respond('allow')
+          e.preventDefault()
+          return
+        }
+      }
+
+      // resolveRole phase
+      if (ctx.phase === 'resolveRole' && ctx.currentPlayer === playerID) {
+        if (key === 'enter' || key === ' ') {
+          resolveRole()
+          e.preventDefault()
+        }
+        return
+      }
+
+      if (ctx.currentPlayer !== playerID) return
+
+      // Main turn actions
+      if (G.chosenAction === null) {
+        const options = swapRequired(G, ctx) ? ['swap'] : ['roleplay', 'swap', 'look']
+        const num = parseInt(key, 10)
+        if (!isNaN(num) && num >= 1 && num <= options.length) {
+          onChooseAction(options[num - 1])
+          e.preventDefault()
+          return
+        }
+        if (key === 's' && options.includes('swap')) {
+          onChooseAction('swap')
+          e.preventDefault()
+          return
+        }
+        if (key === 'r' && options.includes('roleplay')) {
+          onChooseAction('roleplay')
+          e.preventDefault()
+          return
+        }
+        if (key === 'l' && options.includes('look')) {
+          onChooseAction('look')
+          e.preventDefault()
+          return
+        }
+        return
+      }
+
+      if (G.chosenAction === 'look') {
+        if (key === 'enter' || key === ' ') {
+          moves.endTurn()
+          e.preventDefault()
+        }
+        return
+      }
+
+      if (G.chosenAction === 'roleplay') {
+        if (G.chosenRole) {
+          if (key === 'enter' || key === ' ') {
+            moves.forceResolve()
+            e.preventDefault()
+          }
+        } else {
+          const roles = G.roleList
+          const num = parseInt(key, 10)
+          if (!isNaN(num) && num >= 1 && num <= roles.length) {
+            moves.declareRole(roles[num - 1])
+            setWaitToForce(true)
+            window.setTimeout(() => setWaitToForce(false), settings.secondsBeforeForceAllowed * 1000)
+            e.preventDefault()
+          }
+        }
+        return
+      }
+
+      if (G.chosenAction === 'swap') {
+        if (G.swapTarget === null) {
+          const targets = Object.keys(G.roles).filter((k) => k !== playerID)
+          const num = parseInt(key, 10)
+          if (!isNaN(num) && num >= 1 && num <= targets.length) {
+            onChooseSwap(targets[num - 1])
+            e.preventDefault()
+          }
+        } else {
+          if (key === 'y') {
+            moves.performSwap(true)
+            e.preventDefault()
+          }
+          if (key === 'n') {
+            moves.performSwap(false)
+            e.preventDefault()
+          }
+        }
+        return
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [ctx, G, moves, playerID, resolveRole, onChooseAction, onChooseSwap])
 
   if (displayGuide) {
     return <Guide handleClose={() => setDisplayGuide(false)} />
@@ -86,7 +237,7 @@ const Board = (props) => {
                   moves.respond('challenge')
                 }}
               >
-                Challenge!
+                Challenge! <kbd>C</kbd>
               </button>
             </div>
             <div className="col-4 pb-3">
@@ -97,7 +248,7 @@ const Board = (props) => {
                   moves.respond('allow')
                 }}
               >
-                Allow!
+                Allow! <kbd>A</kbd>
               </button>
             </div>
           </div>
@@ -123,8 +274,9 @@ const Board = (props) => {
             </div>
 
             <div className="row">
-              {_.map(G.roles, (val, key) => {
-                if (key !== playerID) {
+              {Object.keys(G.roles)
+                .filter((k) => k !== playerID)
+                .map((key, i) => {
                   return (
                     <div key={`swap-${key}`} className="col-4 col-md-2 pb-4">
                       <button
@@ -134,12 +286,11 @@ const Board = (props) => {
                         }}
                         key={key}
                       >
-                        {playerNames[key]}
+                        {playerNames[key]} <kbd>{i + 1}</kbd>
                       </button>
                     </div>
                   )
-                }
-              })}
+                })}
             </div>
           </>
         ) : (
@@ -152,12 +303,12 @@ const Board = (props) => {
             <div className="row">
               <div className="col-6 col-md-4">
                 <button className="btn btn-outline-dark" onClick={() => moves.performSwap(true)}>
-                  Yes, really swap
+                  Yes, really swap <kbd>Y</kbd>
                 </button>
               </div>
               <div className="col-6 col-md-4">
                 <button className="btn btn-outline-dark" onClick={() => moves.performSwap(false)}>
-                  No, keep my own card
+                  No, keep my own card <kbd>N</kbd>
                 </button>
               </div>
             </div>
@@ -165,34 +316,6 @@ const Board = (props) => {
         )}
       </>
     )
-  }
-
-  const resolveRole = () => {
-    if (['king', 'queen', 'cheat', 'judge', 'widow', 'thief'].includes(G.chosenRole)) {
-      return moves.finishRolePhase()
-    }
-    if (['bishop', 'witch'].includes(G.chosenRole)) {
-      if (G.roleTarget !== null) {
-        return moves.finishRolePhase()
-      }
-      console.log('No target chosen')
-    }
-  }
-
-  const onChooseAction = (action) => {
-    let actionLog = ''
-    if (action === 'look') {
-      actionLog = `${playerNames[ctx.currentPlayer]} looked at their card`
-    }
-    moves.chooseAction(action, actionLog)
-  }
-
-  const onChooseSwap = (target) => {
-    moves.chooseSwapTarget(target)
-  }
-
-  const onChooseRoleTarget = (target) => {
-    moves.chooseTarget(target)
   }
 
   const ChoicesDisplay = ({ G }) => {
@@ -248,7 +371,7 @@ const Board = (props) => {
                 moves.finishRolePhase()
               }}
             >
-              Okay, end turn
+              Okay, end turn <kbd>Enter</kbd>
             </button>
           </div>
         )}
@@ -294,7 +417,7 @@ const Board = (props) => {
             <div className="row pt-3">
               <div className="col">
                 <button className="btn btn-outline-dark" onClick={resolveRole}>
-                  {resolveButtonText}
+                  {resolveButtonText} <kbd>Enter</kbd>
                 </button>
               </div>
             </div>
@@ -315,11 +438,11 @@ const Board = (props) => {
   const DisplayChoices = ({ choices, onChoose }) => {
     return (
       <div className="row">
-        {choices.map((choice) => {
+        {choices.map((choice, i) => {
           return (
             <div className="col-4 col-md-2 pb-3" key={`${choice}-button`}>
               <button className="btn btn-outline-dark" onClick={() => onChoose(choice)}>
-                {choice}
+                {choice} <kbd className="ms-1">{i + 1}</kbd>
               </button>
             </div>
           )
@@ -358,7 +481,7 @@ const Board = (props) => {
 
             <div className="col-4 pb-3">
               <button className="btn btn-outline-dark" onClick={() => moves.endTurn()}>
-                Okay, end turn
+                Okay, end turn <kbd>Enter</kbd>
               </button>
             </div>
           </div>
@@ -373,7 +496,7 @@ const Board = (props) => {
                   <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
                 ) : (
                   <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
-                    Resolve
+                    Resolve <kbd>Enter</kbd>
                   </button>
                 )}
               </>
@@ -435,10 +558,33 @@ const Board = (props) => {
           </ul>
         )}
       </div>
+      {showShortcuts && (
+        <div className="row">
+          <div className="col">
+            <div className="card p-3 mb-3">
+              <h5>Keyboard Shortcuts</h5>
+              <ul className="list-unstyled mb-0">
+                <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … — Choose option</li>
+                <li><kbd>S</kbd> — Swap action</li>
+                <li><kbd>R</kbd> — Roleplay action</li>
+                <li><kbd>L</kbd> — Look action</li>
+                <li><kbd>Y</kbd> / <kbd>N</kbd> — Yes / No (swap)</li>
+                <li><kbd>C</kbd> — Challenge</li>
+                <li><kbd>A</kbd> — Allow</li>
+                <li><kbd>Enter</kbd> — Confirm / Resolve / End turn</li>
+                <li><kbd>?</kbd> / <kbd>H</kbd> — Toggle this help</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="row">
         <p>
           <button className="btn btn-outline-dark" onClick={() => setDisplayGuide(true)}>
             Guide
+          </button>{' '}
+          <button className="btn btn-outline-dark" onClick={() => setShowShortcuts((s) => !s)}>
+            Shortcuts {showShortcuts ? '▲' : '▼'}
           </button>
         </p>
       </div>
