@@ -2,8 +2,8 @@ const { Database } = require('bun:sqlite')
 const { drizzle } = require('drizzle-orm/bun-sqlite')
 const { eq, lt } = require('drizzle-orm')
 const { games } = require('./db/schema')
-const express = require('express')
-var logger = require('morgan')
+const Router = require('@koa/router')
+const koaBody = require('koa-body')()
 const date = require('date-and-time')
 
 const dbFile = process.env.NODE_ENV === 'production' ? './db.games' : './dev.sqlite3'
@@ -39,35 +39,31 @@ const addOrUpdateGame = async (matchId, data) => {
   }
 }
 
-const app = express()
+const router = new Router()
 
-app.use(logger('dev'))
-app.use(express.json())
-app.use(express.urlencoded({ extended: false }))
+router.get('/db/game/list', async (ctx) => {
+  const result = await db.select({ id: games.id, matchId: games.matchId }).from(games)
+  ctx.body = result
+})
 
-app.get('/db/game/:matchId', async (req, res) => {
-  const { matchId } = req.params
+router.get('/db/game/:matchId', async (ctx) => {
+  const { matchId } = ctx.params
   console.log(matchId)
   const game = await getGameData(matchId)
-  return res.json(game)
+  ctx.body = game
 })
 
-app.get('/db/game/list', async (req, res) => {
-  const result = await db.select({ id: games.id, matchId: games.matchId }).from(games)
-  return res.json(result)
-})
-
-app.post('/db/game', async (req, res) => {
-  const { matchId, gameData } = req.body
+router.post('/db/game', koaBody, async (ctx) => {
+  const { matchId, gameData } = ctx.request.body
   await addOrUpdateGame(matchId, gameData)
-  return res.send('OK')
+  ctx.body = 'OK'
 })
 
-app.post('/db/cleanup', async (req, res) => {
+router.post('/db/cleanup', async (ctx) => {
   const now = new Date()
   const cutoff = date.format(date.addMinutes(now, -60), 'YYYY-MM-DD HH:mm:ss')
   await db.delete(games).where(lt(games.createdAt, cutoff))
-  return res.send('OK')
+  ctx.body = 'OK'
 })
 
-module.exports = app
+module.exports = router

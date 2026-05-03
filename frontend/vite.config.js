@@ -7,11 +7,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/db': {
-        target: 'http://localhost:8000',
+        target: 'http://localhost:8010',
         changeOrigin: true,
       },
       '/socket.io': {
-        target: 'http://localhost:8000',
+        target: 'http://localhost:8010',
         changeOrigin: true,
         ws: true,
       },
