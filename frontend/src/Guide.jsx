@@ -35,7 +35,7 @@ const Guide = ({ handleClose }) => {
       </p>
       <ul>
         <li>
-          <strong>"No, I am the [character]!"</strong> — you claim to be the <em>same</em> character the active player announced. You are not saying they are lying; you are saying <em>you</em> are also that character.
+          <strong>"I am the [character]!"</strong> — you claim to be the <em>same</em> character the active player announced. You are not saying they are lying; you are saying <em>you</em> are also that character.
         </li>
         <li>
           <strong>Pass</strong> — you do not claim to be that character. The opportunity moves to the next player.

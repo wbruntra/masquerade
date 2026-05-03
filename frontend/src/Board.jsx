@@ -172,14 +172,19 @@ const Board = (props) => {
     const { G } = props
     const revealed = getPlayersToReveal(G)
     return (
-      <div className="row">
+      <div className="revealed-cards mb-3">
         {_.map(revealed, (key) => {
+          const role = G.roles[key]
           return (
-            <div className="p-3 col-3" key={`revealed-${key}`}>
-              <div className="card shadow text-center bg-gray p-3">
-                <p>{playerNames[key]} </p>
-                <p>{G.roles[key]}</p>
-              </div>
+            <div key={`revealed-${key}`} className="revealed-card">
+              <img
+                src={`/${role}_action.jpg`}
+                alt={role}
+                className="revealed-card__image"
+                onError={(e) => { e.target.style.display = 'none' }}
+              />
+              <div className="revealed-card__role">{role}</div>
+              <div className="revealed-card__name">{playerNames[key]}</div>
             </div>
           )
         })}
@@ -260,27 +265,23 @@ const Board = (props) => {
           </div>
         )}
         {isActive ? (
-          <div className="row">
-            <div className="col-4 pb-3">
-              <button
-                className="btn btn-outline-dark"
-                onClick={() => moves.respond('challenge')}
-              >
-                No, I am the {G.chosenRole}! <kbd>C</kbd>
-              </button>
-            </div>
-            <div className="col-4 pb-3">
-              <button
-                className="btn btn-outline-dark"
-                onClick={() => moves.respond('allow')}
-              >
-                Pass <kbd>A</kbd>
-              </button>
-            </div>
+          <div className="d-flex flex-column flex-sm-row gap-2">
+            <button
+              className="btn btn-outline-dark"
+              onClick={() => moves.respond('challenge')}
+            >
+              I am the {G.chosenRole}! <kbd>C</kbd>
+            </button>
+            <button
+              className="btn btn-outline-dark"
+              onClick={() => moves.respond('allow')}
+            >
+              Pass <kbd>A</kbd>
+            </button>
           </div>
         ) : (
           <div className="row">
-            <p>Waiting for others to respond</p>
+            <p className="text-muted">You have responded — waiting for others</p>
           </div>
         )}
       </>
@@ -290,6 +291,11 @@ const Board = (props) => {
   const SwapDisplay = (props) => {
     return (
       <>
+        <div className="row mb-3">
+          <div className="col-auto">
+            <img src="/swap_action.jpg" alt="Swap action" className="action-image" />
+          </div>
+        </div>
         {G.swapTarget === null ? (
           <>
             <div className="row">
@@ -321,17 +327,13 @@ const Board = (props) => {
                 <h4>Swap cards with {playerNames[G.swapTarget]}?</h4>
               </div>
             </div>
-            <div className="row">
-              <div className="col-6 col-md-4">
-                <button className="btn btn-outline-dark" onClick={() => moves.performSwap(true)}>
-                  Yes, really swap <kbd>Y</kbd>
-                </button>
-              </div>
-              <div className="col-6 col-md-4">
-                <button className="btn btn-outline-dark" onClick={() => moves.performSwap(false)}>
-                  No, keep my own card <kbd>N</kbd>
-                </button>
-              </div>
+            <div className="d-flex flex-column flex-sm-row gap-2">
+              <button className="btn btn-outline-dark" onClick={() => moves.performSwap(true)}>
+                Yes, really swap <kbd>Y</kbd>
+              </button>
+              <button className="btn btn-outline-dark" onClick={() => moves.performSwap(false)}>
+                No, keep my own card <kbd>N</kbd>
+              </button>
             </div>
           </>
         )}
@@ -368,6 +370,26 @@ const Board = (props) => {
     }
   }
 
+  const RoleChoices = ({ roles, onChoose }) => {
+    return (
+      <div className="row g-2">
+        {roles.map((role, i) => (
+          <div key={role} className="col-6 col-md-2">
+            <button className="role-choice-btn w-100" data-role={role} onClick={() => onChoose(role)}>
+              <img
+                src={`/${role}_action.jpg`}
+                alt={role}
+                className="role-choice-btn__image"
+                onError={(e) => { e.target.style.display = 'none' }}
+              />
+              <span className="role-choice-btn__label">{role} <kbd>{i + 1}</kbd></span>
+            </button>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   const DisplayChoices = ({ choices, onChoose }) => {
     return (
       <div className="row">
@@ -382,6 +404,19 @@ const Board = (props) => {
         })}
       </div>
     )
+  }
+
+  const getResolveButtonText = (role) => {
+    if (role === 'king') return 'Take 3 coins from bank'
+    if (role === 'queen') return 'Take 2 coins from bank'
+    if (role === 'judge') return `Take ${G.coinsOnCourt} coins from courthouse`
+    if (role === 'witch') return 'Swap fortunes'
+    if (role === 'bishop') return 'Take 2 coins from target'
+    if (role === 'thief') return 'Take a coin from each neighbor'
+    if (role === 'widow') return 'Raise score to 10'
+    if (role === 'fool') return 'Take 1 coin, swap two roles'
+    if (role === 'cheat') return G.scores[ctx.currentPlayer] >= 10 ? 'Win the game' : 'Do nothing'
+    return 'Resolve'
   }
 
   const actionOptions = swapRequired(G, ctx) ? ['swap'] : ['roleplay', 'swap', 'look']
@@ -418,23 +453,26 @@ const Board = (props) => {
       }
 
       if (ctx.currentPlayer === playerID) {
-        let resolveButtonText = 'Resolve'
-        if (G.chosenRole === 'witch') resolveButtonText = 'Swap fortunes'
-        if (G.chosenRole === 'bishop') resolveButtonText = 'Take two coins from target'
-        if (G.chosenRole === 'king') resolveButtonText = 'Take 3 coins from bank'
-        if (G.chosenRole === 'queen') resolveButtonText = 'Take 2 coins from bank'
-        if (G.chosenRole === 'judge') resolveButtonText = `Take ${G.coinsOnCourt} coins from courthouse`
-        if (G.chosenRole === 'cheat') {
-          resolveButtonText = G.scores[ctx.currentPlayer] >= 10 ? 'Win the game' : 'Do nothing'
-        }
+        const resolveButtonText = getResolveButtonText(G.chosenRole)
         const canResolve = !roleNeedsTarget(G.chosenRole) || G.roleTarget !== null
         return (
           <>
-            <h3>You are playing as {G.chosenRole}! You have {G.scores[playerID]} coins.</h3>
+            <div className="mb-2">
+              <img
+                src={`/${G.chosenRole}_action.jpg`}
+                alt={G.chosenRole}
+                className="action-image"
+                onError={(e) => { e.target.style.display = 'none' }}
+              />
+            </div>
+            <div className="text-center mb-3">
+              <h2 className="role-title">{G.chosenRole}</h2>
+              <p className="text-muted mb-1">You hold <strong>{G.scores[playerID]}</strong> coins</p>
+            </div>
             {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
             <ChoicesDisplay G={G} />
             {canResolve && (
-              <div className="row pt-3">
+              <div className="text-center pt-3">
                 <button className="btn btn-outline-dark" onClick={resolveRole}>
                   {resolveButtonText} <kbd>Enter</kbd>
                 </button>
@@ -446,6 +484,14 @@ const Board = (props) => {
 
       return (
         <>
+          <div className="mb-2">
+            <img
+              src={`/${G.chosenRole}_action.jpg`}
+              alt={G.chosenRole}
+              className="action-image"
+              onError={(e) => { e.target.style.display = 'none' }}
+            />
+          </div>
           {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
           <p>Waiting for the {G.chosenRole} ({playerNames[ctx.currentPlayer]}) to play...</p>
         </>
@@ -457,12 +503,13 @@ const Board = (props) => {
       if (ctx.currentPlayer === playerID) {
         return (
           <>
-            <h2>Waiting for others to respond...</h2>
+            <h2 className="role-title mb-1">{G.chosenRole}</h2>
+            <p className="text-muted mb-3">Your claim is on the table — others may still challenge</p>
             {waitToForce ? (
-              <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
+              <button className="btn btn-outline-dark disabled">Proceed (wait)</button>
             ) : (
               <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
-                Resolve <kbd>Enter</kbd>
+                Proceed <kbd>Enter</kbd>
               </button>
             )}
           </>
@@ -471,7 +518,7 @@ const Board = (props) => {
       if (ctx.activePlayers && Object.keys(ctx.activePlayers).includes(playerID)) {
         return <ChallengeDisplay {...props} />
       }
-      return <p>Waiting for others to respond...</p>
+      return <p className="text-muted">{playerNames[ctx.currentPlayer]} has made their claim — awaiting responses</p>
     }
 
     // Your turn
@@ -487,31 +534,33 @@ const Board = (props) => {
 
       if (G.chosenAction === 'look') {
         return (
-          <div className="row pt-4">
-            <div className="col-3">
-              <div className="text-center">
-                <p>Your role: {G.roles[playerID]}</p>
-              </div>
-            </div>
-            <div className="col-4 pb-3">
-              <button className="btn btn-outline-dark" onClick={() => moves.endTurn()}>
-                Okay, end turn <kbd>Enter</kbd>
-              </button>
-            </div>
+          <div className="pt-4">
+            <img
+              src={`/${G.roles[playerID]}_action.jpg`}
+              alt={G.roles[playerID]}
+              className="action-image"
+              onError={(e) => { e.target.style.display = 'none' }}
+            />
+            <p>Your role: {G.roles[playerID]}</p>
+            <button className="btn btn-outline-dark" onClick={() => moves.endTurn()}>
+              Okay, end turn <kbd>Enter</kbd>
+            </button>
           </div>
         )
       }
 
       if (G.chosenAction === 'roleplay') {
         if (G.chosenRole) {
+          const resolveLabel = getResolveButtonText(G.chosenRole)
           return (
             <>
-              <h2>Waiting for others to respond...</h2>
+              <h2 className="role-title mb-1">{G.chosenRole}</h2>
+              <p className="text-muted mb-3">Your claim is on the table — others may still challenge</p>
               {waitToForce ? (
-                <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
+                <button className="btn btn-outline-dark disabled">{resolveLabel} (wait)</button>
               ) : (
                 <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
-                  Resolve <kbd>Enter</kbd>
+                  {resolveLabel} <kbd>Enter</kbd>
                 </button>
               )}
             </>
@@ -520,8 +569,8 @@ const Board = (props) => {
         return (
           <>
             <h4 className="mb-4">Choose your role:</h4>
-            <DisplayChoices
-              choices={G.roleList}
+            <RoleChoices
+              roles={G.roleList}
               onChoose={(choice) => {
                 moves.declareRole(choice)
                 setWaitToForce(true)
@@ -535,6 +584,21 @@ const Board = (props) => {
       if (G.chosenAction === 'swap') {
         return <SwapDisplay {...props} />
       }
+    }
+
+    // Another player is looking at their card
+    if (G.chosenAction === 'look') {
+      return (
+        <>
+          <img
+            src="/look_action.jpg"
+            alt="Looking at card"
+            className="action-image"
+            onError={(e) => { e.target.style.display = 'none' }}
+          />
+          <p className="text-muted">{playerNames[ctx.currentPlayer]} is secretly looking at their card...</p>
+        </>
+      )
     }
 
     // Default: waiting for turn

@@ -34,6 +34,6 @@ export const roleSets = {
 }
 
 export const settings = {
-  secondsBeforeForceAllowed: 4,
-  challengeSeconds: 5,
+  secondsBeforeForceAllowed: 6,
+  challengeSeconds: 8,
 }

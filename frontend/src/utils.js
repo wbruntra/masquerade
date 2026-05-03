@@ -13,15 +13,7 @@ export const getValidBishopTargets = (G, rolePlayer) => {
 }
 
 export const swapRequired = (G, ctx) => {
-  return false
-  if (G.playerMustSwap) {
-    return true
-  }
-  // First four turns can only choose swap
-  // if (ctx.turn <= 4) {
-  //   return true
-  // }
-  return false
+  return G.playerMustSwap === true
 }
 
 export const validRolePlayerExists = (G) => {
