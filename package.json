@@ -4,11 +4,11 @@
   "description": "Amazing game",
   "main": "app.js",
   "scripts": {
-    "serve": "nodemon -r esm server.js",
-    "dev": "concurrently \"yarn serve\" \"yarn db\"",
-    "db": "nodemon app.js",
-    "predeploy": "cd client && yarn build",
-    "deploy": "gh-pages -d client/build"
+    "serve": "bun --watch server.js",
+    "dev": "bun run --parallel serve db",
+    "db": "bun --watch app.js",
+    "predeploy": "cd frontend && bun run build",
+    "deploy": "gh-pages -d frontend/dist"
   },
   "repository": {
     "type": "git",
@@ -22,21 +22,14 @@
   },
   "homepage": "https://github.com/wbruntra/masquerade#readme",
   "devDependencies": {
-    "gh-pages": "^3.2.3",
-    "node-persist": "^3.1.0",
-    "nodemon": "^2.0.7",
-    "webpack": "4.44.2",
-    "webpack-cli": "4.4.0"
+    "gh-pages": "^6.3.0"
   },
   "dependencies": {
-    "boardgame.io": "^0.48.0",
-    "concurrently": "^6.2.1",
-    "date-and-time": "^2.0.0",
-    "dotenv": "^8.2.0",
-    "esm": "^3.2.25",
-    "express": "^4.17.1",
-    "knex": "^0.95.11",
-    "morgan": "^1.10.0",
-    "sqlite3": "^5.0.2"
+    "boardgame.io": "^0.50.2",
+    "date-and-time": "^4.4.0",
+    "express": "^5.2.1",
+    "knex": "^3.2.10",
+    "morgan": "^1.10.1",
+    "sqlite3": "^6.0.1"
   }
 }

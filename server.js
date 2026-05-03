@@ -1,6 +1,5 @@
-require('dotenv').config()
 const { Server, Origins } = require('boardgame.io/server')
-const { Masquerade } = require('./client/src/Game')
+const { Masquerade } = require('./frontend/src/Game')
 const keys = require('./keys')
 const fs = require('fs')
 

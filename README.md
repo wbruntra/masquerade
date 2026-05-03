@@ -5,12 +5,11 @@ A multiplayer online tabletop card game built with [boardgame.io](https://boardg
 ## Tech Stack
 
 ### Backend
-- **Node.js** – Runtime environment
+- **Node.js / Bun** – Runtime environment
 - **Express** – Web framework for the REST API
 - **boardgame.io** – Framework for multiplayer game state management
 - **Knex.js** – SQL query builder and migrations
 - **SQLite3** – Lightweight relational database for persisting game data
-- **dotenv** – Environment variable management
 
 ### Frontend
 - **React 17** – UI library
@@ -20,21 +19,19 @@ A multiplayer online tabletop card game built with [boardgame.io](https://boardg
 - **boardgame.io React Client** – Game state synchronization
 
 ### Build & Dev Tools
-- **Create React App** – Frontend toolchain
-- **Webpack 4** + **Babel** – Bundling and transpilation
-- **Nodemon** – Auto-restart during development
-- **Concurrently** – Run multiple servers simultaneously
+- **Vite** – Frontend build tool and dev server
+- **Bun** – Package manager and runtime
 
 ## Project Structure
 
 ```
-├── client/                 # React frontend
+├── frontend/               # React frontend (Vite)
 │   ├── public/             # Static assets
 │   ├── src/                # React components & game logic
 │   │   ├── Game.js         # boardgame.io game definition
-│   │   ├── Board.js        # Game board UI
-│   │   ├── App.js          # Main app component
-│   │   └── server.js       # Client-side server helper
+│   │   ├── Board.jsx       # Game board UI
+│   │   ├── App.jsx         # Main app component
+│   │   └── main.jsx        # Entry point
 │   └── package.json        # Frontend dependencies
 ├── migrations/             # Knex database migrations
 ├── app.js                  # Express DB API server entry point
@@ -47,8 +44,8 @@ A multiplayer online tabletop card game built with [boardgame.io](https://boardg
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) (v14 or higher recommended)
-- [Yarn](https://yarnpkg.com/) or npm
+- [Bun](https://bun.sh/) (v1.0 or higher)
+- [Node.js](https://nodejs.org/) (v14 or higher, for Knex CLI)
 
 ## Environment Setup
 
@@ -58,7 +55,10 @@ Create a `.env` file in the project root with the following variables:
 NODE_ENV=development
 DB_PORT=3002
 REACT_APP_SERVER_PORT=8000
+VITE_SOCKET_SERVER=https://your-production-server.com
 ```
+
+> **Note:** In Vite, environment variables exposed to the frontend must be prefixed with `VITE_`. The backend server variables (`DB_PORT`, `REACT_APP_SERVER_PORT`) do not need this prefix.
 
 Create a `keys.js` file in the project root with the workspace configuration:
 
@@ -78,16 +78,12 @@ module.exports = {
 
 1. Install root dependencies:
    ```bash
-   yarn install
-   # or
-   npm install
+   bun install
    ```
 
 2. Install frontend dependencies:
    ```bash
-   cd client && yarn install
-   # or
-   cd client && npm install
+   cd frontend && bun install
    ```
 
 3. Run database migrations:
@@ -101,34 +97,26 @@ You need to start three services in separate terminals (or use the combined dev 
 
 ### 1. boardgame.io Game Server
 ```bash
-yarn serve
-# or
-npm run serve
+bun run serve
 ```
 Runs the multiplayer game server on the port defined by `REACT_APP_SERVER_PORT`.
 
 ### 2. Database / REST API Server
 ```bash
-yarn db
-# or
-npm run db
+bun run db
 ```
 Runs the Express API server on the port defined by `DB_PORT`.
 
 ### 3. React Frontend
 ```bash
-cd client
-yarn start
-# or
-npm start
+cd frontend
+bun run dev
 ```
-Runs the React development server (usually on port 3000).
+Runs the Vite development server (usually on port 5173).
 
 ### Running Backend Services Together
 ```bash
-yarn dev
-# or
-npm run dev
+bun run dev
 ```
 Runs both the game server and the DB API server concurrently.
 
@@ -137,18 +125,17 @@ Runs both the game server and the DB API server concurrently.
 ### Root
 | Script | Description |
 |--------|-------------|
-| `yarn serve` | Start the boardgame.io server with nodemon |
-| `yarn db` | Start the Express DB API server with nodemon |
-| `yarn dev` | Run `serve` and `db` concurrently |
-| `yarn deploy` | Build the client and deploy to GitHub Pages |
+| `bun run serve` | Start the boardgame.io server with Bun watch mode |
+| `bun run db` | Start the Express DB API server with Bun watch mode |
+| `bun run dev` | Run `serve` and `db` concurrently |
+| `bun run deploy` | Build the frontend and deploy to GitHub Pages |
 
-### Client
+### Frontend
 | Script | Description |
 |--------|-------------|
-| `yarn start` | Start the React development server |
-| `yarn build` | Create a production build |
-| `yarn test` | Run the test suite |
-| `yarn serve` | Start the client-side Express server |
+| `bun run dev` | Start the Vite development server |
+| `bun run build` | Create a production build |
+| `bun run preview` | Preview the production build locally |
 
 ## Database
 
@@ -171,7 +158,7 @@ The project uses **SQLite3** via **Knex.js**. The database file is created autom
 
 ## Game Overview
 
-Masquerade is a multiplayer card game where players take on hidden roles (Judge, Bishop, King, Queen, Cheat, Witch, Thief, etc.) and perform actions based on their assigned identities. The game logic is defined in `client/src/Game.js` and the UI is rendered in `client/src/Board.js`.
+Masquerade is a multiplayer card game where players take on hidden roles (Judge, Bishop, King, Queen, Cheat, Witch, Thief, etc.) and perform actions based on their assigned identities. The game logic is defined in `frontend/src/Game.js` and the UI is rendered in `frontend/src/Board.jsx`.
 
 ## License
 
