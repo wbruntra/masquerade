@@ -40,5 +40,116 @@ body {
 
 .main {
   min-height: 25vh;
-  
+}
+
+.action-area {
+  min-height: 240px;
+  padding-bottom: 1rem;
+}
+
+.player-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 2px solid #d4c96a;
+  border-bottom: 2px solid #d4c96a;
+  margin-bottom: 0.5rem;
+}
+
+.player-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: #e8e0a0;
+  border: 1px solid #c4b86a;
+  font-size: 0.9rem;
+  line-height: 1.2;
+
+  &.current {
+    background: #ffe082;
+    border-color: #f9a825;
+    font-weight: 600;
+  }
+
+  &.you {
+    border-color: #5c6bc0;
+  }
+
+  &.courthouse {
+    background: #bcaaa4;
+    border-color: #8d6e63;
+    color: #3e2723;
+  }
+}
+
+.player-name {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.turn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e65100;
+  display: inline-block;
+}
+
+.you-badge {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #5c6bc0;
+  color: white;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.player-coins {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+
+.coin-icon {
+  font-size: 0.85rem;
+}
+
+/* Mobile-first adjustments */
+@media (max-width: 767.98px) {
+  .action-area {
+    min-height: 180px;
+  }
+
+  /* Hide keyboard shortcut hints on mobile */
+  button kbd,
+  .shortcuts-section {
+    display: none !important;
+  }
+
+  /* Consistent, touch-friendly buttons */
+  .btn {
+    min-height: 48px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Tighter player chips */
+  .player-chip {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  /* Smaller log text */
+  .log {
+    font-size: 0.85rem;
+    padding-left: 1.25rem;
+  }
 }

@@ -51,14 +51,12 @@ const Board = (props) => {
       if (ctx.gameover) return
       const key = e.key.toLowerCase()
 
-      // Toggle shortcut help
       if (key === '?' || key === 'h') {
         setShowShortcuts((s) => !s)
         e.preventDefault()
         return
       }
 
-      // Challenge phase
       if (
         ctx.currentPlayer !== playerID &&
         G.chosenRole !== null &&
@@ -77,7 +75,6 @@ const Board = (props) => {
         }
       }
 
-      // resolveRole phase
       if (ctx.phase === 'resolveRole' && ctx.currentPlayer === playerID) {
         if (key === 'enter' || key === ' ') {
           resolveRole()
@@ -88,7 +85,6 @@ const Board = (props) => {
 
       if (ctx.currentPlayer !== playerID) return
 
-      // Main turn actions
       if (G.chosenAction === null) {
         const options = swapRequired(G, ctx) ? ['swap'] : ['roleplay', 'swap', 'look']
         const num = parseInt(key, 10)
@@ -176,27 +172,25 @@ const Board = (props) => {
     const { G } = props
     const revealed = getPlayersToReveal(G)
     return (
-      <>
-        <div className="row">
-          {_.map(revealed, (key) => {
-            return (
-              <div className="p-3 col-3" key={`revealed-${key}`}>
-                <div className="card shadow text-center bg-gray p-3">
-                  <p>{playerNames[key]} </p>
-                  <p>{G.roles[key]}</p>
-                </div>
+      <div className="row">
+        {_.map(revealed, (key) => {
+          return (
+            <div className="p-3 col-3" key={`revealed-${key}`}>
+              <div className="card shadow text-center bg-gray p-3">
+                <p>{playerNames[key]} </p>
+                <p>{G.roles[key]}</p>
               </div>
-            )
-          })}
-        </div>
-      </>
+            </div>
+          )
+        })}
+      </div>
     )
   }
 
   const DisplayTargets = ({ targets, onChooseTarget }) => {
     return (
       <div className="row">
-        {targets.map((t, i) => {
+        {targets.map((t) => {
           const isTarget = G.roleTarget === t
           return (
             <div className="col-4 col-md-2" key={t}>
@@ -270,10 +264,7 @@ const Board = (props) => {
             <div className="col-4 pb-3">
               <button
                 className="btn btn-outline-dark"
-                onClick={() => {
-                  console.log('Claim!')
-                  moves.respond('challenge')
-                }}
+                onClick={() => moves.respond('challenge')}
               >
                 No, I am the {G.chosenRole}! <kbd>C</kbd>
               </button>
@@ -281,10 +272,7 @@ const Board = (props) => {
             <div className="col-4 pb-3">
               <button
                 className="btn btn-outline-dark"
-                onClick={() => {
-                  console.log('Pass')
-                  moves.respond('allow')
-                }}
+                onClick={() => moves.respond('allow')}
               >
                 Pass <kbd>A</kbd>
               </button>
@@ -300,7 +288,6 @@ const Board = (props) => {
   }
 
   const SwapDisplay = (props) => {
-    const swapOptions = _.map(G.roles, (val, key) => key)
     return (
       <>
         {G.swapTarget === null ? (
@@ -310,7 +297,6 @@ const Board = (props) => {
                 <h4>Swap with:</h4>
               </div>
             </div>
-
             <div className="row">
               {Object.keys(G.roles)
                 .filter((k) => k !== playerID)
@@ -319,10 +305,7 @@ const Board = (props) => {
                     <div key={`swap-${key}`} className="col-4 col-md-2 pb-4">
                       <button
                         className="btn btn-outline-dark"
-                        onClick={() => {
-                          onChooseSwap(key)
-                        }}
-                        key={key}
+                        onClick={() => onChooseSwap(key)}
                       >
                         {playerNames[key]} <kbd>{i + 1}</kbd>
                       </button>
@@ -380,98 +363,10 @@ const Board = (props) => {
             />
           </>
         )
-
       default:
         return null
     }
   }
-
-  if (ctx.gameover) {
-    return (
-      <>
-        <h2>Game Over!</h2>
-        <div>Winner: {playerNames[ctx.gameover.winner]}</div>
-        <PlayerDisplay {...props} />
-      </>
-    )
-  }
-
-  if (G.noValidRolePlayer) {
-    return (
-      <div className="container">
-        <h3>Nobody was the {G.chosenRole}</h3>
-        <RevealedPlayersDisplay G={G} />
-        {ctx.currentPlayer === playerID && (
-          <div className="row">
-            <button
-              className="btn btn-outline-dark"
-              onClick={() => {
-                moves.finishRolePhase()
-              }}
-            >
-              Okay, end turn <kbd>Enter</kbd>
-            </button>
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  if (ctx.phase === 'resolveRole') {
-    if (ctx.currentPlayer === playerID) {
-      let resolveButtonText = 'Resolve'
-      if (G.chosenRole === 'witch') {
-        resolveButtonText = 'Swap fortunes'
-      }
-      if (G.chosenRole === 'bishop') {
-        resolveButtonText = 'Take two coins from target'
-      }
-      if (G.chosenRole === 'king') {
-        resolveButtonText = 'Take 3 coins from bank'
-      }
-      if (G.chosenRole === 'queen') {
-        resolveButtonText = 'Take 2 coins from bank'
-      }
-      if (G.chosenRole === 'judge') {
-        resolveButtonText = `Take ${G.coinsOnCourt} coins from courthouse`
-      }
-      if (G.chosenRole === 'cheat') {
-        if (G.scores[ctx.currentPlayer] >= 10) {
-          resolveButtonText = `Win the game`
-        } else {
-          resolveButtonText = `Do nothing`
-        }
-      }
-      const canResolve = !roleNeedsTarget(G.chosenRole) || G.roleTarget !== null
-      return (
-        <div className="container">
-          <h3>
-            You are playing as {G.chosenRole}! You have {G.scores[playerID]} coins.
-          </h3>
-          {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
-
-          <ChoicesDisplay G={G} />
-          {canResolve && (
-            <div className="row pt-3">
-              <div className="col">
-                <button className="btn btn-outline-dark" onClick={resolveRole}>
-                  {resolveButtonText} <kbd>Enter</kbd>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )
-    }
-    return (
-      <p>
-        {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
-        Waiting for the {G.chosenRole} ({playerNames[ctx.currentPlayer]}) to play...
-      </p>
-    )
-  }
-
-  const actionOptions = swapRequired(G, ctx) ? ['swap'] : ['roleplay', 'swap', 'look']
 
   const DisplayChoices = ({ choices, onChoose }) => {
     return (
@@ -489,115 +384,206 @@ const Board = (props) => {
     )
   }
 
-  return (
-    <div className="container">
-      <div className="status-bar">
-        <p>
-          You are: {playerNames[playerID]} {ctx.currentPlayer === playerID && '(your turn)'}
-        </p>
-      </div>
-      <div>
-        {ctx.currentPlayer === playerID && G.chosenAction === null && (
-          <>
-            <div className="row pt-2">
-              <div className="col pb-3">
-                <h4>Choose your action:</h4>
-              </div>
-            </div>
+  const actionOptions = swapRequired(G, ctx) ? ['swap'] : ['roleplay', 'swap', 'look']
 
+  const renderActionArea = () => {
+    // Game over
+    if (ctx.gameover) {
+      return (
+        <>
+          <h2>Game Over!</h2>
+          <div className="lead">Winner: {playerNames[ctx.gameover.winner]}</div>
+        </>
+      )
+    }
+
+    // resolveRole phase
+    if (ctx.phase === 'resolveRole') {
+      if (G.noValidRolePlayer) {
+        return (
+          <>
+            <h3>Nobody was the {G.chosenRole}</h3>
+            {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
+            {ctx.currentPlayer === playerID ? (
+              <div className="row">
+                <button className="btn btn-outline-dark" onClick={() => moves.finishRolePhase()}>
+                  Okay, end turn <kbd>Enter</kbd>
+                </button>
+              </div>
+            ) : (
+              <p>Waiting for {playerNames[ctx.currentPlayer]}...</p>
+            )}
+          </>
+        )
+      }
+
+      if (ctx.currentPlayer === playerID) {
+        let resolveButtonText = 'Resolve'
+        if (G.chosenRole === 'witch') resolveButtonText = 'Swap fortunes'
+        if (G.chosenRole === 'bishop') resolveButtonText = 'Take two coins from target'
+        if (G.chosenRole === 'king') resolveButtonText = 'Take 3 coins from bank'
+        if (G.chosenRole === 'queen') resolveButtonText = 'Take 2 coins from bank'
+        if (G.chosenRole === 'judge') resolveButtonText = `Take ${G.coinsOnCourt} coins from courthouse`
+        if (G.chosenRole === 'cheat') {
+          resolveButtonText = G.scores[ctx.currentPlayer] >= 10 ? 'Win the game' : 'Do nothing'
+        }
+        const canResolve = !roleNeedsTarget(G.chosenRole) || G.roleTarget !== null
+        return (
+          <>
+            <h3>You are playing as {G.chosenRole}! You have {G.scores[playerID]} coins.</h3>
+            {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
+            <ChoicesDisplay G={G} />
+            {canResolve && (
+              <div className="row pt-3">
+                <button className="btn btn-outline-dark" onClick={resolveRole}>
+                  {resolveButtonText} <kbd>Enter</kbd>
+                </button>
+              </div>
+            )}
+          </>
+        )
+      }
+
+      return (
+        <>
+          {G.challengingPlayers.length > 0 && <RevealedPlayersDisplay G={G} />}
+          <p>Waiting for the {G.chosenRole} ({playerNames[ctx.currentPlayer]}) to play...</p>
+        </>
+      )
+    }
+
+    // Challenge phase (role declared, not yet resolving)
+    if (G.chosenRole !== null) {
+      if (ctx.currentPlayer === playerID) {
+        return (
+          <>
+            <h2>Waiting for others to respond...</h2>
+            {waitToForce ? (
+              <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
+            ) : (
+              <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
+                Resolve <kbd>Enter</kbd>
+              </button>
+            )}
+          </>
+        )
+      }
+      if (ctx.activePlayers && Object.keys(ctx.activePlayers).includes(playerID)) {
+        return <ChallengeDisplay {...props} />
+      }
+      return <p>Waiting for others to respond...</p>
+    }
+
+    // Your turn
+    if (ctx.currentPlayer === playerID) {
+      if (G.chosenAction === null) {
+        return (
+          <>
+            <h4>Choose your action:</h4>
             <DisplayChoices choices={actionOptions} onChoose={onChooseAction} />
           </>
-        )}
+        )
+      }
 
-        {ctx.currentPlayer === playerID && G.chosenAction === 'look' && (
+      if (G.chosenAction === 'look') {
+        return (
           <div className="row pt-4">
             <div className="col-3">
               <div className="text-center">
                 <p>Your role: {G.roles[playerID]}</p>
               </div>
             </div>
-
             <div className="col-4 pb-3">
               <button className="btn btn-outline-dark" onClick={() => moves.endTurn()}>
                 Okay, end turn <kbd>Enter</kbd>
               </button>
             </div>
           </div>
-        )}
+        )
+      }
 
-        {ctx.currentPlayer === playerID && G.chosenAction === 'roleplay' && (
+      if (G.chosenAction === 'roleplay') {
+        if (G.chosenRole) {
+          return (
+            <>
+              <h2>Waiting for others to respond...</h2>
+              {waitToForce ? (
+                <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
+              ) : (
+                <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
+                  Resolve <kbd>Enter</kbd>
+                </button>
+              )}
+            </>
+          )
+        }
+        return (
           <>
-            {G.chosenRole ? (
-              <>
-                <h2>Waiting for others to respond...</h2>
-                {waitToForce ? (
-                  <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
-                ) : (
-                  <button className="btn btn-outline-dark" onClick={() => moves.forceResolve()}>
-                    Resolve <kbd>Enter</kbd>
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="row">
-                  <div className="col">
-                    <h4 className="mb-4">Choose your role:</h4>
-                  </div>
-                </div>
-                <DisplayChoices
-                  choices={G.roleList}
-                  onChoose={(choice) => {
-                    moves.declareRole(choice)
-                    setWaitToForce(true)
-                    window.setTimeout(() => {
-                      setWaitToForce(false)
-                    }, settings.secondsBeforeForceAllowed * 1000)
-                  }}
-                />
-              </>
-            )}
+            <h4 className="mb-4">Choose your role:</h4>
+            <DisplayChoices
+              choices={G.roleList}
+              onChoose={(choice) => {
+                moves.declareRole(choice)
+                setWaitToForce(true)
+                window.setTimeout(() => setWaitToForce(false), settings.secondsBeforeForceAllowed * 1000)
+              }}
+            />
           </>
-        )}
+        )
+      }
 
-        {ctx.currentPlayer === playerID && G.chosenAction === 'swap' && <SwapDisplay {...props} />}
+      if (G.chosenAction === 'swap') {
+        return <SwapDisplay {...props} />
+      }
+    }
 
-        <hr />
+    // Default: waiting for turn
+    return (
+      <p className="text-muted">
+        Waiting for {playerNames[ctx.currentPlayer]}'s turn...
+      </p>
+    )
+  }
 
-        {ctx.currentPlayer !== playerID && G.chosenRole !== null && (
-          <ChallengeDisplay {...props} />
-        )}
-
-        <PlayerDisplay {...props} displayRole={true} />
-        <div className="row">
-          {ctx.activePlayers && (
-            <div className="col">
-              Waiting for:{' '}
-              {Object.keys(ctx.activePlayers)
-                .map((k) => {
-                  return playerNames[k]
-                })
-                .join(', ')}
-            </div>
-          )}
-        </div>
-        {G.currentAction && <p>Current Action: {G.currentAction}</p>}
+  return (
+    <div className="container">
+      {/* Zone 1: Status Bar */}
+      <div className="status-bar">
+        <p>
+          You are: {playerNames[playerID]} {ctx.currentPlayer === playerID && '(your turn)'}
+        </p>
       </div>
+
+      {/* Zone 2: Action Area */}
+      <div className="action-area" style={{ minHeight: '240px' }}>
+        {renderActionArea()}
+      </div>
+
+      {/* Zone 3: Player Board */}
+      <PlayerDisplay {...props} />
+
+      {/* Zone 4: Event Log */}
       <div className="row pt-3">
-        {/* <p>Last actions:</p> */}
         {G.logs && (
           <ul className="log">
             {G.logs.map((log, i) => {
-              if (!log) {
-                return null
-              }
+              if (!log) return null
               return <li key={`log-${i}`}>{getActionString(log, playerNames)}</li>
             })}
           </ul>
         )}
       </div>
-      {showShortcuts && (
-        <div className="row">
+
+      {/* Zone 5: Footer */}
+      <div className="row">
+        <p>
+          <button className="btn btn-outline-dark" onClick={() => setDisplayGuide(true)}>
+            Guide
+          </button>
+        </p>
+      </div>
+      <div className="row shortcuts-section">
+        {showShortcuts && (
           <div className="col">
             <div className="card p-3 mb-3">
               <h5>Keyboard Shortcuts</h5>
@@ -614,13 +600,8 @@ const Board = (props) => {
               </ul>
             </div>
           </div>
-        </div>
-      )}
-      <div className="row">
+        )}
         <p>
-          <button className="btn btn-outline-dark" onClick={() => setDisplayGuide(true)}>
-            Guide
-          </button>{' '}
           <button className="btn btn-outline-dark" onClick={() => setShowShortcuts((s) => !s)}>
             Shortcuts {showShortcuts ? '▲' : '▼'}
           </button>

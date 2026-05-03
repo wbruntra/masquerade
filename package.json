@@ -5,10 +5,9 @@
   "main": "app.js",
   "scripts": {
     "serve": "bun --watch server.js",
-    "db": "bun --watch app.js",
-    "dev": "bun run --parallel serve db",
+    "dev": "bun run serve",
     "dev:frontend": "cd frontend && bun run dev",
-    "start": "bun run --parallel serve db dev:frontend",
+    "start": "bun run --parallel serve dev:frontend",
     "predeploy": "cd frontend && bun run build",
     "deploy": "gh-pages -d frontend/dist",
     "db:generate": "drizzle-kit generate",

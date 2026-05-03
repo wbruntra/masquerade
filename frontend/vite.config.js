@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/db': {
-        target: 'http://localhost:3011',
+        target: 'http://localhost:8000',
         changeOrigin: true,
       },
       '/socket.io': {
