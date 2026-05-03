@@ -217,38 +217,76 @@ const Board = (props) => {
 
   const ChallengeDisplay = (props) => {
     const { ctx, G, moves, playerID } = props
-    console.log('your playerId', playerID)
-    console.log('active players', Object.keys(ctx.activePlayers))
+    const [timeLeft, setTimeLeft] = useState(() => {
+      if (!G.challengeDeadline) return 0
+      return Math.max(0, Math.ceil((G.challengeDeadline - Date.now()) / 1000))
+    })
+
+    useEffect(() => {
+      if (!G.challengeDeadline) return
+      if (!Object.keys(ctx.activePlayers || {}).includes(playerID)) return
+
+      const interval = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((G.challengeDeadline - Date.now()) / 1000))
+        setTimeLeft(remaining)
+        if (remaining <= 0) {
+          clearInterval(interval)
+          moves.respond('allow')
+        }
+      }, 200)
+
+      return () => clearInterval(interval)
+    }, [G.challengeDeadline, ctx.activePlayers, playerID, moves])
+
+    const isActive = Object.keys(ctx.activePlayers || {}).includes(playerID)
 
     return (
       <>
         <div className="row">
           <h2>
-            {playerNames[ctx.currentPlayer]} is claiming {G.chosenRole}
+            {playerNames[ctx.currentPlayer]} says: "I am the {G.chosenRole}!"
           </h2>
+          <p className="text-muted">
+            Do you also claim to be the {G.chosenRole}?
+          </p>
         </div>
-        {Object.keys(ctx.activePlayers).includes(playerID) ? (
+        {isActive && (
+          <div className="row">
+            <div className="col">
+              <div className="progress mb-3" style={{ height: '1.5rem' }}>
+                <div
+                  className={`progress-bar ${timeLeft <= 2 ? 'bg-danger' : 'bg-warning'}`}
+                  role="progressbar"
+                  style={{ width: `${(timeLeft / settings.challengeSeconds) * 100}%` }}
+                >
+                  {timeLeft}s
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {isActive ? (
           <div className="row">
             <div className="col-4 pb-3">
               <button
                 className="btn btn-outline-dark"
                 onClick={() => {
-                  console.log('Challenge!')
+                  console.log('Claim!')
                   moves.respond('challenge')
                 }}
               >
-                Challenge! <kbd>C</kbd>
+                No, I am the {G.chosenRole}! <kbd>C</kbd>
               </button>
             </div>
             <div className="col-4 pb-3">
               <button
                 className="btn btn-outline-dark"
                 onClick={() => {
-                  console.log('Allow!')
+                  console.log('Pass')
                   moves.respond('allow')
                 }}
               >
-                Allow! <kbd>A</kbd>
+                Pass <kbd>A</kbd>
               </button>
             </div>
           </div>
@@ -491,7 +529,7 @@ const Board = (props) => {
           <>
             {G.chosenRole ? (
               <>
-                <h2>Waiting for others to challenge</h2>
+                <h2>Waiting for others to respond...</h2>
                 {waitToForce ? (
                   <button className="btn btn-outline-dark disabled">Resolve (wait)</button>
                 ) : (
@@ -569,8 +607,8 @@ const Board = (props) => {
                 <li><kbd>R</kbd> — Roleplay action</li>
                 <li><kbd>L</kbd> — Look action</li>
                 <li><kbd>Y</kbd> / <kbd>N</kbd> — Yes / No (swap)</li>
-                <li><kbd>C</kbd> — Challenge</li>
-                <li><kbd>A</kbd> — Allow</li>
+                <li><kbd>C</kbd> — Claim "I am the [character]!"</li>
+                <li><kbd>A</kbd> — Pass</li>
                 <li><kbd>Enter</kbd> — Confirm / Resolve / End turn</li>
                 <li><kbd>?</kbd> / <kbd>H</kbd> — Toggle this help</li>
               </ul>

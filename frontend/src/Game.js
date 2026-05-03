@@ -5,7 +5,7 @@ import {
   setupScores,
   setupRoles,
 } from './utils'
-import { roleSets } from './config'
+import { roleSets, settings } from './config'
 
 const getNextPlayer = (G, ctx) => {
   return (ctx.playOrderPos + 1) % ctx.playOrder.length
@@ -106,41 +106,59 @@ const finishRolePhase = ({ G, ctx, events }) => {
 // CHALLENGE STAGE MOVES
 
 const forceResolve = ({ G, ctx, events }) => {
-  const { falseClaimants } = getRolePlayers(G)
-  let recentAction
+  const { falseClaimants, rolePlayers } = getRolePlayers(G)
   G.playersToPenalize = falseClaimants
-  let others = [...G.challengingPlayers]
-  if (!validRolePlayerExists(G)) {
+  const challengers = [...G.challengingPlayers]
+  const realPlayer = validRolePlayerExists(G)
+
+  // Build reveals map for all involved players
+  const reveals = {}
+  const involved = challengers.length > 0 ? [G.declarer, ...challengers] : []
+  involved.forEach((p) => {
+    reveals[p] = G.roles[p]
+  })
+
+  let recentAction
+  if (!realPlayer) {
     G.noValidRolePlayer = true
     recentAction = {
       actor: ctx.currentPlayer,
-      action: `was challenged, and nobody was really the ${G.chosenRole}`,
-      challengers: others,
+      action: 'announcement resolved',
+      role: G.chosenRole,
+      reveals,
+      result: 'no_one_had_role',
+    }
+  } else if (challengers.length > 0) {
+    recentAction = {
+      actor: ctx.currentPlayer,
+      action: 'announcement resolved',
+      role: G.chosenRole,
+      reveals,
+      realPlayer,
+      falseClaimants: [...falseClaimants],
+      result: 'role_revealed',
     }
   } else {
-    if (G.challengingPlayers.length > 0) {
-      recentAction = {
-        actor: ctx.currentPlayer,
-        action: `was challenged, and the real ${G.chosenRole} was`,
-        target: validRolePlayerExists(G),
-        challengers: others,
-      }
-    } else {
-      recentAction = {
-        actor: ctx.currentPlayer,
-        action: `was not challenged`,
-      }
+    recentAction = {
+      actor: ctx.currentPlayer,
+      action: `announced they were the ${G.chosenRole}. Nobody else claimed it, so they used the ${G.chosenRole}'s power uncontested.`,
+      role: G.chosenRole,
+      result: 'uncontested',
     }
   }
   G.logs = addActionLog(G, recentAction)
   events.setPhase('resolveRole')
 }
 
-const challengeRespond = ({ G, ctx, events }, response) => {
+const challengeRespond = ({ G, ctx, events, playerID }, response) => {
+  // Deadline passed -> auto-allow
+  if (G.challengeDeadline && Date.now() > G.challengeDeadline) {
+    return
+  }
   if (response === 'challenge') {
-    if (!G.challengingPlayers.includes(ctx.playerID)) {
-      G.atLeastOneChallenger = true 
-      G.challengingPlayers.push(ctx.playerID)
+    if (!G.challengingPlayers.includes(playerID)) {
+      G.atLeastOneChallenger = true
+      G.challengingPlayers.push(playerID)
     }
   }
   if (Object.keys(ctx.activePlayers).length === 2) {
@@ -181,7 +199,7 @@ const performSwap = ({ G, ctx, events }, shouldSwap) => {
   let recentAction = {
     actor: ctx.currentPlayer,
     target: G.swapTarget,
-    action: 'swapped roles (or not) with',
+    action: 'swapped roles (or maybe didn\'t?) with',
   }
   G.logs = addActionLog(G, recentAction)
   events.endTurn()
@@ -191,13 +209,14 @@ const declareRole = ({ G, ctx, events }, role) => {
   G.chosenRole = role
   G.declarer = ctx.currentPlayer
   G.declaredAt = new Date().getTime()
+  G.challengeDeadline = Date.now() + settings.challengeSeconds * 1000
   events.setActivePlayers({
     all: 'challenge',
     maxMoves: 1,
   })
   let recentAction = {
     actor: ctx.currentPlayer,
-    action: `declared themself ${role}`,
+    action: `announced: "I am the ${role}!"`,
   }
   G.logs = addActionLog(G, recentAction)
 }

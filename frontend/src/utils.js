@@ -145,6 +145,23 @@ export const getActionString = (action, players) => {
   if (!action) {
     return null
   }
+
+  // Rich reveal log
+  if (action.reveals) {
+    const revealList = Object.entries(action.reveals)
+      .map(([pid, role]) => `${players[pid]} was ${role}`)
+      .join(', ')
+
+    if (action.realPlayer) {
+      const penaltyText = action.falseClaimants?.length
+        ? `${action.falseClaimants.map((p) => players[p]).join(', ')} paid 1 coin to the courthouse`
+        : ''
+      return `${players[action.actor]} announced they were the ${action.role}. Revealed: ${revealList}. ${players[action.realPlayer]} was the real ${action.role}! ${penaltyText}`
+    } else {
+      return `${players[action.actor]} announced they were the ${action.role}. Revealed: ${revealList}. Nobody actually had the ${action.role}!`
+    }
+  }
+
   let actionLog
   if (!action.target) {
     actionLog = `${players[action.actor]} ${action.action}`
